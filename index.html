@@ -1,0 +1,492 @@
+# portfolio.py
+# Run: python portfolio.py
+# Open http://localhost:8000
+
+import http.server
+import socketserver
+from urllib.parse import unquote
+
+PORT = 8000
+INSTAGRAM = "https://www.instagram.com/ft___ayn?igsh=MW85Z2p2bW5rNjl2dA%3D%3D&utm_source=qr"
+EMAIL = "shaikhaayan3212@gmail.com"
+MAILTO = f"mailto:{EMAIL}"
+
+pages = {}
+
+common_head = f"""
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayaan Shaikh - Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{{--bg:#0f1114;--card:#121418;--muted:#9aa4b2;--accent:#ff8a00;--glass: rgba(255,255,255,0.03);}}
+*{{box-sizing:border-box}}html,body{{height:100%;margin:0;font-family:Inter,Arial, sans-serif;background:linear-gradient(180deg,#0b0c0e 0%, #121214 100%);color:#e6eef6;-webkit-font-smoothing:antialiased}}
+a{{color:inherit;text-decoration:none}}nav{{position:sticky;top:0;z-index:50;backdrop-filter: blur(6px);background: linear-gradient(180deg, rgba(18,20,24,0.85), rgba(18,20,24,0.75));padding:12px 22px;box-shadow: 0 6px 18px rgba(2,6,23,0.6);}}
+.container{{max-width:1100px;margin:0 auto;padding:24px}}.nav-left{{display:inline-block;font-weight:700;font-size:18px;color:var(--accent)}}.nav-right{{float:right}}.nav-right a{margin-left:12px;color:#cfe6ff;padding:8px 12px;border-radius:8px;transition:all .22s}.nav-right a:hover{transform:translateY(-3px);color:var(--bg);background:var(--accent)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:60px 0}.hero-card{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:28px;box-shadow: 0 10px 30px rgba(2,6,23,0.7);width:100%}
+.hero h1{font-size:44px;margin:0 0 6px 0;line-height:1.05}.lead{color:var(--muted);margin:6px 0 18px 0}.btn{display:inline-block;background:var(--accent);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;border:none;cursor:pointer;transition:transform .18s,box-shadow .18s}.btn:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(255,138,0,0.18)}
+.grid{display:grid;grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));gap:18px}.card{background:var(--card);border-radius:12px;padding:18px;box-shadow: 0 6px 18px rgba(2,6,23,0.55);transition:transform .18s,box-shadow .18s}.card:hover{transform:translateY(-6px);box-shadow: 0 18px 36px rgba(2,6,23,0.7)}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.small-muted{color:var(--muted);font-size:14px}.footer{text-align:center;padding:18px 0;color:var(--muted);border-top:1px solid rgba(255,255,255,0.03);margin-top:30px}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:var(--glass);color:var(--accent);font-weight:700;margin-right:8px}
+.skill-bar{height:12px;background:rgba(255,255,255,0.04);border-radius:10px;overflow:hidden}.skill-fill{height:100%;width:0%;background: linear-gradient(90deg,var(--accent), #ffbb66);border-radius:10px;transition:width 1.2s cubic-bezier(.2,.9,.3,1)}
+.project-btn{background:transparent;color:var(--accent);border:1px solid rgba(255,138,0,0.12);padding:8px 12px;border-radius:8px}
+.fade-in{opacity:0;transform: translateY(14px);transition: opacity .6s ease, transform .6s ease}.fade-in.show{opacity:1;transform: translateY(0)}
+.top-badge{display:inline-block;background:rgba(255,138,0,0.12);color:var(--accent);padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px;margin-bottom:10px}
+.nav-link-small{color:#cfe6ff;padding:8px 10px;border-radius:8px;transition:background .18s}.nav-link-small:hover{background: rgba(255,255,255,0.02);transform:translateY(-3px)}
+@media (max-width:880px){.hero{flex-direction:column;text-align:center}.nav-right{float:none;margin-top:10px}}
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.7);display:flex;align-items:center;justify-content:center;z-index:999}.modal{background: linear-gradient(180deg, #0f1114, #151619);border-radius:12px;padding:18px;max-width:720px;width:94%}.close-x{float:right;cursor:pointer;color:var(--muted);font-weight:700}.floaty{animation: floaty 5s ease-in-out infinite}@keyframes floaty{0%{transform: translateY(0px)}50%{transform: translateY(-10px)}100%{transform: translateY(0px)}}
+</style>
+"""
+
+home_html = f"""<!doctype html>
+<html lang="en">
+<head>{common_head}</head>
+<body>
+<nav>
+  <div class="container">
+    <span class="nav-left">Ayaan Shaikh</span>
+    <div class="nav-right">
+      <a class="nav-link-small" href="/">Home</a>
+      <a class="nav-link-small" href="/about">About</a>
+      <a class="nav-link-small" href="/skills">Skills</a>
+      <a class="nav-link-small" href="/projects">Projects</a>
+      <a class="nav-link-small" href="/contact">Contact</a>
+      <a class="nav-link-small" href="{INSTAGRAM}" target="_blank">Instagram</a>
+      <a class="nav-link-small" href="{MAILTO}">Email</a>
+    </div>
+    <div style="clear:both"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="hero">
+    <div class="hero-card fade-in" id="heroCard">
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:8px;">
+        <div class="icon floaty">AS</div>
+        <div>
+          <div class="top-badge">Mechanical Student • NK Orchid College</div>
+          <h1>Hi, I'm <span style="color:var(--accent)">Ayaan Shaikh</span></h1>
+          <div class="lead">Mechanical Engineering student · gym enthusiast · coder · designer</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn" onclick="sayHi()">Say Hello 👋</button>
+        <button class="btn" onclick="location.href='/projects'">See Projects</button>
+        <button class="btn" onclick="location.href='/skills'">My Skills</button>
+      </div>
+    </div>
+
+    <div style="width:360px;">
+      <div class="card fade-in" id="rightCard" style="text-align:left;">
+        <h3 style="margin-top:0;">Quick Info</h3>
+        <p class="small-muted">College: N.K. Orchid College of Engineering & Technology, Solapur</p>
+        <p class="small-muted">Branch: Mechanical Engineering</p>
+        <p class="small-muted">Height: 5'11&quot; • Weight: 74kg • Goal: 80kg</p>
+        <p class="small-muted">Interests: Gym, Coding, CAD, Laplace & Calculus problems</p>
+        <div style="margin-top:12px;">
+          <a class="project-btn" href="{INSTAGRAM}" target="_blank">Follow on Instagram</a>
+          <a class="project-btn" href="{MAILTO}" style="margin-left:8px">Email me</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section style="margin-top:26px;">
+    <div class="section-title">
+      <h2 style="margin:0;">Featured Projects</h2>
+      <div class="small-muted">Click to view details</div>
+    </div>
+    <div class="grid">
+      <div class="card fade-in">
+        <h3>Python Snake Game</h3>
+        <p class="small-muted">Classic snake game built with Python (Pygame).</p>
+        <div style="margin-top:8px;">
+          <button class="project-btn" onclick="openProject('snake')">Open</button>
+          <button class="project-btn" onclick="alert('Repository: Add your GitHub link here later')">Repo</button>
+        </div>
+      </div>
+      <div class="card fade-in">
+        <h3>Portfolio Website</h3>
+        <p class="small-muted">This portfolio you are viewing — built with a simple Python server and modern HTML/CSS/JS.</p>
+        <div style="margin-top:8px;">
+          <button class="project-btn" onclick="openProject('portfolio')">Open</button>
+          <button class="project-btn" onclick="alert('Use GitHub to host static files or deploy backend separately')">Deploy Tips</button>
+        </div>
+      </div>
+      <div class="card fade-in">
+        <h3>CAD Models</h3>
+        <p class="small-muted">Mechanical design models and projects (AutoCAD files).</p>
+        <div style="margin-top:8px;">
+          <button class="project-btn" onclick="openProject('cad')">Open</button>
+          <button class="project-btn" onclick="alert('Add images or downloads later')">Add Media</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-top:28px;">
+    <div class="card">
+      <h3 style="margin-top:0;">Quick Actions</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+        <button class="btn" onclick="navigator.clipboard.writeText('{EMAIL}').then(()=>alert('Email copied to clipboard: {EMAIL}'))">Copy Email</button>
+        <button class="btn" onclick="document.querySelector('html').scrollTo({top:document.body.scrollHeight, behavior:'smooth'})">Scroll to Footer</button>
+        <button class="btn" onclick="alert('Keep learning daily — progress beats perfection!')">Motivate me</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    © 2025 Ayaan Shaikh — Mechanical Dept, NK Orchid College • <a href="{INSTAGRAM}" target="_blank" style="color:var(--accent)">Instagram</a> • <a href="{MAILTO}" style="color:var(--accent)">{EMAIL}</a>
+  </div>
+</div>
+
+<script>
+function sayHi(){{ alert("Hi! I'm Ayaan — thanks for visiting my portfolio 😊"); }}
+function openProject(id){{
+  const projects = {{
+    snake:{{title:'Python Snake Game',desc:'A snake game built using Pygame. Local-run game programs and gameplay screenshots.'}},
+    portfolio:{{title:'Portfolio Website',desc:'This portfolio - server runs with a tiny Python HTTP server. Modern UI with animations.'}},
+    cad:{{title:'CAD Models',desc:'Mechanical designs and AutoCAD projects — images and exports will be added.'}}
+  }};
+  const p = projects[id] || {{title:'Project', desc:'Details coming soon.'}};
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.innerHTML = `<div class="modal"><div><span class="close-x" onclick="this.closest(\\'.modal-backdrop\\').remove()">✕</span><h3>${{p.title}}</h3><p style="color:var(--muted)">${{p.desc}}</p><div style="margin-top:12px;"><button class="btn" onclick="alert(\\'Open demo or repo later\\')">Open Demo</button> <button class="project-btn" onclick="this.closest(\\'.modal-backdrop\\').remove()">Close</button></div></div></div>`;
+  document.body.appendChild(modal);
+}}
+function reveal(){ document.querySelectorAll('.fade-in').forEach(el=>{const rect=el.getBoundingClientRect(); if(rect.top < window.innerHeight - 60) el.classList.add('show');}); }
+window.addEventListener('scroll', reveal);
+window.addEventListener('load', ()=>{{ reveal(); document.getElementById('heroCard').classList.add('show'); document.getElementById('rightCard').classList.add('show'); }});
+</script>
+</body>
+</html>
+"""
+
+about_html = f"""<!doctype html>
+<html lang="en">
+<head>{common_head}</head>
+<body>
+<nav>
+  <div class="container">
+    <span class="nav-left">Ayaan Shaikh</span>
+    <div class="nav-right">
+      <a class="nav-link-small" href="/">Home</a>
+      <a class="nav-link-small" href="/about">About</a>
+      <a class="nav-link-small" href="/skills">Skills</a>
+      <a class="nav-link-small" href="/projects">Projects</a>
+      <a class="nav-link-small" href="/contact">Contact</a>
+      <a class="nav-link-small" href="{INSTAGRAM}" target="_blank">Instagram</a>
+      <a class="nav-link-small" href="{MAILTO}">Email</a>
+    </div>
+    <div style="clear:both"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <section style="padding-top:36px;">
+    <div class="grid">
+      <div class="card fade-in">
+        <h2>About Me</h2>
+        <p class="small-muted">I am <strong>Ayaan Shaikh</strong>, a student at <strong>N.K. Orchid College of Engineering & Technology, Solapur</strong> studying Mechanical Engineering.</p>
+        <p class="small-muted">I enjoy designing mechanical systems, solving advanced maths problems (Laplace & Calculus), and building small Python projects and games. I train at the gym and focus on a healthy, goal-driven lifestyle.</p>
+        <p class="small-muted">Current weight: <strong>74 kg</strong> • Target: <strong>80 kg</strong> • Height: <strong>5'11\"</strong></p>
+        <div style="margin-top:12px;">
+          <button class="btn" onclick="alert('Keep pushing — consistency matters! 💪')">Motivation</button>
+          <button class="project-btn" onclick="location.href='/projects'">See Projects</button>
+        </div>
+      </div>
+      <div class="card fade-in">
+        <h3>Education</h3>
+        <p class="small-muted"><strong>N.K. Orchid College</strong> — Mechanical Dept</p>
+        <h3 style="margin-top:10px;">Interests</h3>
+        <ul class="small-muted">
+          <li>Mechanical Design & CAD</li>
+          <li>Python Programming & Game Dev</li>
+          <li>Gym & Fitness</li>
+          <li>Mathematics (Laplace, Calculus)</li>
+        </ul>
+        <h3 style="margin-top:10px;">Contact</h3>
+        <p class="small-muted">Email: <a href="{MAILTO}" style="color:var(--accent)">{EMAIL}</a></p>
+        <p class="small-muted">Instagram: <a href="{INSTAGRAM}" target="_blank" style="color:var(--accent)">{INSTAGRAM}</a></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">© 2025 Ayaan Shaikh • NK Orchid College</div>
+</div>
+
+<script>window.addEventListener('load', ()=>document.querySelectorAll('.fade-in').forEach(el=>el.classList.add('show')));</script>
+</body>
+</html>
+"""
+
+skills_html = f"""<!doctype html>
+<html lang="en">
+<head>{common_head}</head>
+<body>
+<nav>
+  <div class="container">
+    <span class="nav-left">Ayaan Shaikh</span>
+    <div class="nav-right">
+      <a class="nav-link-small" href="/">Home</a>
+      <a class="nav-link-small" href="/about">About</a>
+      <a class="nav-link-small" href="/skills">Skills</a>
+      <a class="nav-link-small" href="/projects">Projects</a>
+      <a class="nav-link-small" href="/contact">Contact</a>
+      <a class="nav-link-small" href="{INSTAGRAM}" target="_blank">Instagram</a>
+      <a class="nav-link-small" href="{MAILTO}">Email</a>
+    </div>
+    <div style="clear:both"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <section style="padding-top:30px;">
+    <div class="section-title">
+      <h2>Skills</h2>
+      <div class="small-muted">Learning new things & building projects</div>
+    </div>
+
+    <div class="grid">
+      <div class="card fade-in">
+        <h3>Programming</h3>
+        <p class="small-muted">Python, basic web – building scripts & small games.</p>
+        <div style="margin-top:10px;">
+          <div class="small-muted">Python</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="85"></div></div>
+          <div class="small-muted">Web (HTML/CSS/JS)</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="70"></div></div>
+          <div class="small-muted">Pygame</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="60"></div></div>
+        </div>
+      </div>
+
+      <div class="card fade-in">
+        <h3>Mechanical & Design</h3>
+        <p class="small-muted">CAD, mechanical design thinking & projects.</p>
+        <div style="margin-top:10px;">
+          <div class="small-muted">CAD / AutoCAD</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="78"></div></div>
+          <div class="small-muted">Mechanical Concepts</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="75"></div></div>
+          <div class="small-muted">Problem Solving (Math)</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="82"></div></div>
+        </div>
+      </div>
+
+      <div class="card fade-in">
+        <h3>Personal</h3>
+        <p class="small-muted">Fitness, discipline and growth mindset.</p>
+        <div style="margin-top:10px;">
+          <div class="small-muted">Gym / Fitness</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="90"></div></div>
+          <div class="small-muted">Learning New Skills</div>
+          <div class="skill-bar"><div class="skill-fill" data-fill="88"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div style="margin-top:20px;" class="card">
+    <h3>Work on New Skills</h3>
+    <p class="small-muted">Buttons here to practice small focused tasks — click to simulate starting a new mini-project or challenge.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+      <button class="btn" onclick="startSkill('New Python Project')">Start Python Project</button>
+      <button class="btn" onclick="startSkill('CAD Challenge')">Start CAD Challenge</button>
+      <button class="btn" onclick="startSkill('Math Practice')">Start Math Practice</button>
+    </div>
+  </div>
+
+  <div class="footer">© 2025 Ayaan Shaikh • Skills & Projects</div>
+</div>
+
+<script>
+function startSkill(name){{
+  const el=document.createElement('div');
+  el.style.position='fixed';el.style.right='18px';el.style.bottom='18px';
+  el.style.background='linear-gradient(90deg,var(--accent), #ffbb66)';
+  el.style.color='#081018';el.style.padding='12px 16px';el.style.borderRadius='10px';
+  el.style.boxShadow='0 12px 24px rgba(255,138,0,0.14)';el.innerText=name+' started — check console for progress!';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2400);console.log(name+' : mini task started');
+}}
+function animateSkills(){ document.querySelectorAll('.skill-fill').forEach(el=>{ const rect=el.getBoundingClientRect(); if(rect.top < window.innerHeight - 60){ el.style.width = el.getAttribute('data-fill') + '%'; } }); }
+window.addEventListener('scroll', ()=>{ document.querySelectorAll('.fade-in').forEach(el=>{ const rect=el.getBoundingClientRect(); if(rect.top < window.innerHeight - 60) el.classList.add('show'); }); animateSkills(); });
+window.addEventListener('load', ()=>{ document.querySelectorAll('.fade-in').forEach(el=>el.classList.add('show')); animateSkills(); });
+</script>
+</body>
+</html>
+"""
+
+projects_html = f"""<!doctype html>
+<html lang="en">
+<head>{common_head}</head>
+<body>
+<nav>
+  <div class="container">
+    <span class="nav-left">Ayaan Shaikh</span>
+    <div class="nav-right">
+      <a class="nav-link-small" href="/">Home</a>
+      <a class="nav-link-small" href="/about">About</a>
+      <a class="nav-link-small" href="/skills">Skills</a>
+      <a class="nav-link-small" href="/projects">Projects</a>
+      <a class="nav-link-small" href="/contact">Contact</a>
+      <a class="nav-link-small" href="{INSTAGRAM}" target="_blank">Instagram</a>
+      <a class="nav-link-small" href="{MAILTO}">Email</a>
+    </div>
+    <div style="clear:both"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <section style="padding-top:30px;">
+    <div class="section-title">
+      <h2>My Projects</h2>
+      <div class="small-muted">Projects I'm working on & learning</div>
+    </div>
+
+    <div class="grid">
+      <div class="card fade-in">
+        <h3>Python Snake Game</h3>
+        <p class="small-muted">Classic Pygame-based snake. Local-run executable. Controls: arrow keys.</p>
+        <div style="margin-top:10px;">
+          <button class="project-btn" onclick="openProjectModal('Python Snake Game','A fun remake of snake using Pygame. Add exe or play instructions here later.')">Details</button>
+          <button class="project-btn" onclick="alert('Tip: Run the local game by running its Python file.')">How to run</button>
+        </div>
+      </div>
+
+      <div class="card fade-in">
+        <h3>Portfolio Website</h3>
+        <p class="small-muted">This interactive portfolio served by a Python HTTP server. Modern UI and animations.</p>
+        <div style="margin-top:10px;">
+          <button class="project-btn" onclick="openProjectModal('Portfolio Website','Built as a single-file Python server serving multiple pages — ideal to showcase static projects.')">Details</button>
+          <button class="project-btn" onclick="alert('Host frontend on GitHub Pages for static hosting or deploy backend on Render.')">Deploy tips</button>
+        </div>
+      </div>
+
+      <div class="card fade-in">
+        <h3>CAD Mechanical Parts</h3>
+        <p class="small-muted">CAD models for simple mechanical assemblies with drawings.</p>
+        <div style="margin-top:10px;">
+          <button class="project-btn" onclick="openProjectModal('CAD Models','AutoCAD files, STEP exports, and assembly sketches — images will be added.')">Details</button>
+          <button class="project-btn" onclick="alert('Consider exporting PNGs or embedding viewer frames for CAD previews')">Preview Tips</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <div class="footer">© 2025 Ayaan Shaikh • Projects</div>
+</div>
+
+<script>
+function openProjectModal(title, desc){{
+  const modal=document.createElement('div');modal.className='modal-backdrop';
+  modal.innerHTML=`<div class="modal"><div><span class="close-x" onclick="this.closest(\\'.modal-backdrop\\').remove()">✕</span><h3>${{title}}</h3><p style="color:var(--muted)">${{desc}}</p><div style="margin-top:12px;"><button class="btn" onclick="alert('Open demo or repo later')">Open Demo</button> <button class="project-btn" onclick="this.closest(\\'.modal-backdrop\\').remove()">Close</button></div></div></div>`;
+  document.body.appendChild(modal);
+}}
+window.addEventListener('load', ()=>document.querySelectorAll('.fade-in').forEach(el=>el.classList.add('show')));
+</script>
+</body>
+</html>
+"""
+
+contact_html = f"""<!doctype html>
+<html lang="en">
+<head>{common_head}</head>
+<body>
+<nav>
+  <div class="container">
+    <span class="nav-left">Ayaan Shaikh</span>
+    <div class="nav-right">
+      <a class="nav-link-small" href="/">Home</a>
+      <a class="nav-link-small" href="/about">About</a>
+      <a class="nav-link-small" href="/skills">Skills</a>
+      <a class="nav-link-small" href="/projects">Projects</a>
+      <a class="nav-link-small" href="/contact">Contact</a>
+      <a class="nav-link-small" href="{INSTAGRAM}" target="_blank">Instagram</a>
+      <a class="nav-link-small" href="{MAILTO}">Email</a>
+    </div>
+    <div style="clear:both"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <section style="padding-top:30px;">
+    <div class="section-title">
+      <h2>Contact</h2>
+      <div class="small-muted">Send a message — demo form (client-side only)</div>
+    </div>
+
+    <div class="card fade-in" style="max-width:720px;margin:0 auto;">
+      <label class="small-muted">Your Name</label><br>
+      <input id="name" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;"><br>
+      <label class="small-muted">Your Email</label><br>
+      <input id="email" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;"><br>
+      <label class="small-muted">Message</label><br>
+      <textarea id="message" rows="6" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;"></textarea><br>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button class="btn" onclick="submitForm()">Send Message</button>
+        <button class="project-btn" onclick="document.getElementById('name').value='';document.getElementById('email').value='';document.getElementById('message').value=''">Clear</button>
+        <a class="project-btn" href="{MAILTO}">Or email me directly</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">© 2025 Ayaan Shaikh • Contact</div>
+</div>
+
+<script>
+function submitForm(){{
+  const name=document.getElementById('name').value.trim();
+  const email=document.getElementById('email').value.trim();
+  const msg=document.getElementById('message').value.trim();
+  if(!name||!email||!msg){ alert('Please fill all fields before sending.'); return; }
+  alert('Thanks '+name+'! Message recorded (demo). I will reply to ' + email + ' soon.');
+  console.log('Contact form:',{{name,email,msg}});
+  document.getElementById('name').value='';document.getElementById('email').value='';document.getElementById('message').value='';
+}}
+window.addEventListener('load', ()=>document.querySelectorAll('.fade-in').forEach(el=>el.classList.add('show')));
+</script>
+</body>
+</html>
+"""
+
+# register pages
+pages["/"] = home_html
+pages["/about"] = about_html
+pages["/skills"] = skills_html
+pages["/projects"] = projects_html
+pages["/contact"] = contact_html
+
+class MyHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        path = unquote(self.path.split('?')[0])
+        if path.endswith('/') and path != '/':
+            path = path[:-1]
+        if path == '':
+            path = '/'
+        if path in pages:
+            content = pages[path].encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+        else:
+            html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Not found</title>
+            <style>body{{background:#07070a;color:#fff;font-family:Inter,Arial;padding:30px}} a{{color:#ffb870}}</style></head>
+            <body><h2>404 — Page not found</h2><p>Try <a href="/">Home</a></p></body></html>"""
+            b = html.encode('utf-8')
+            self.send_response(404)
+            self.send_header("Content-type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+if __name__ == "__main__":
+    print(f"Serving portfolio at http://localhost:{PORT}  — press Ctrl+C to stop")
+    with socketserver.TCPServer(("", PORT), MyHandler) as httpd:
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("\\nServer stopped.")
